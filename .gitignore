@@ -1,0 +1,10 @@
+target/
+.idea/
+*.iml
+.classpath
+.factorypath
+.metadata/
+.project
+.settings/
+.vscode/
+src/main/resources/application-dev.properties
