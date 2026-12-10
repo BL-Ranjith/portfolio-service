@@ -15,7 +15,7 @@ import org.springframework.stereotype.Component;
 import java.util.List;
 
 @Component
-@ConditionalOnProperty(name = "app.kafka.enabled", havingValue = "true")
+@ConditionalOnProperty(name = {"app.kafka.enabled", "app.kafka.producer.enabled"}, havingValue = "true")
 public class StockPriceKafkaProducer {
 
     private static final Logger log = LoggerFactory.getLogger(StockPriceKafkaProducer.class);

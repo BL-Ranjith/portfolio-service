@@ -5,6 +5,7 @@ import com.portfolio.dto.*;
 import com.portfolio.service.ExcelUploadService;
 import com.portfolio.service.ExcelUploadService.ConflictMode;
 import com.portfolio.service.PortfolioService;
+import com.portfolio.service.PortfolioStreamService;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -13,6 +14,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 @RestController
 @RequestMapping("/api/portfolio")
@@ -23,13 +25,16 @@ public class PortfolioController {
     private final PortfolioService portfolioService;
     private final ExcelUploadService excelUploadService;
     private final UserServiceClient userServiceClient;
+    private final PortfolioStreamService portfolioStreamService;
 
     public PortfolioController(PortfolioService portfolioService,
             ExcelUploadService excelUploadService,
-            UserServiceClient userServiceClient) {
+            UserServiceClient userServiceClient,
+            PortfolioStreamService portfolioStreamService) {
         this.portfolioService = portfolioService;
         this.excelUploadService = excelUploadService;
         this.userServiceClient = userServiceClient;
+        this.portfolioStreamService = portfolioStreamService;
     }
 
     @GetMapping({"", "/holdings"})
@@ -38,6 +43,25 @@ public class PortfolioController {
             @RequestHeader(value = "X-User-Id", required = false) String userId) {
         String resolvedUser = userServiceClient.resolveUserId(authorization, userId);
         return ResponseEntity.ok(portfolioService.getUserPortfolio(resolvedUser));
+    }
+
+    @GetMapping(value = "/holdings/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    public SseEmitter streamPortfolio(
+            @RequestHeader(value = "Authorization", required = false) String authorization,
+            @RequestHeader(value = "X-User-Id", required = false) String userIdHeader,
+            @RequestParam(value = "token", required = false) String tokenParam,
+            @RequestParam(value = "userId", required = false) String userIdParam) {
+        String effectiveAuth = null;
+        if (authorization != null && !authorization.isBlank()) {
+            effectiveAuth = authorization;
+        } else if (tokenParam != null && !tokenParam.isBlank()) {
+            String trimmed = tokenParam.trim();
+            effectiveAuth = trimmed.startsWith("Bearer ") ? trimmed : "Bearer " + trimmed;
+        }
+        String effectiveUserId = (userIdHeader != null && !userIdHeader.isBlank()) ? userIdHeader : userIdParam;
+        String resolvedUser = userServiceClient.resolveUserId(effectiveAuth, effectiveUserId);
+        log.info("SSE portfolio stream subscribed for user '{}'", resolvedUser);
+        return portfolioStreamService.subscribe(resolvedUser);
     }
 
     @PostMapping({"", "/holdings"})

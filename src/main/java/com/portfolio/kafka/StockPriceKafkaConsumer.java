@@ -10,7 +10,7 @@ import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 
 @Component
-@ConditionalOnProperty(name = "app.kafka.enabled", havingValue = "true")
+@ConditionalOnProperty(name = {"app.kafka.enabled", "app.kafka.consumer.enabled"}, havingValue = "true")
 public class StockPriceKafkaConsumer {
 
     private static final Logger log = LoggerFactory.getLogger(StockPriceKafkaConsumer.class);

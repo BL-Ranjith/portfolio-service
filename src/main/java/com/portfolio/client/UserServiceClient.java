@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.portfolio.exception.UnauthorizedException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatusCode;
@@ -24,25 +25,45 @@ public class UserServiceClient {
     private final RestClient restClient;
     private final String mePath;
     private final String internalSecret;
+    private volatile boolean validateViaMe;
 
+    public UserServiceClient(
+            RestClient.Builder restClientBuilder,
+            String userServiceUrl,
+            String mePath,
+            String internalSecret
+    ) {
+        this(restClientBuilder, userServiceUrl, mePath, internalSecret, true);
+    }
+
+    @Autowired
     public UserServiceClient(
             RestClient.Builder restClientBuilder,
             @Value("${app.user-service.url:http://localhost:8082}") String userServiceUrl,
             @Value("${app.user-service.me-path:/api/users/me}") String mePath,
-            @Value("${app.internal.secret:}") String internalSecret
+            @Value("${app.internal.secret:}") String internalSecret,
+            @Value("${app.user-service.validate-via-me:false}") boolean validateViaMe
     ) {
         this.restClient = restClientBuilder.baseUrl(userServiceUrl).build();
         this.mePath = mePath;
         this.internalSecret = internalSecret;
+        this.validateViaMe = validateViaMe;
     }
 
     /**
      * Resolves the authenticated user identifier either by validating the Bearer token
-     * against user-service or by reading the forwarded X-User-Id header.
+     * against user-service (when enabled) or by reading the JWT payload / X-User-Id header.
      */
     public String resolveUserId(String authorizationHeader, String userIdHeader) {
         if (hasValidBearerPrefix(authorizationHeader)) {
-            return fetchUserIdFromUserService(authorizationHeader, userIdHeader);
+            if (validateViaMe) {
+                return fetchUserIdFromUserService(authorizationHeader, userIdHeader);
+            }
+            String resolved = resolveFromFallback(authorizationHeader, userIdHeader);
+            if (resolved != null) {
+                return resolved;
+            }
+            throw new UnauthorizedException("Invalid or expired token");
         }
         if (userIdHeader != null && !userIdHeader.isBlank()) {
             return userIdHeader.trim();
@@ -78,7 +99,8 @@ public class UserServiceClient {
         } catch (RestClientResponseException ex) {
             HttpStatusCode status = ex.getStatusCode();
             if (status.value() == 400 || status.value() == 404) {
-                log.warn("user-service endpoint {} returned {}; falling back to JWT/header identity", mePath, status.value());
+                log.warn("user-service endpoint {} returned {}; disabling remote /me lookup and falling back to JWT/header identity", mePath, status.value());
+                this.validateViaMe = false;
                 String fallback = resolveFromFallback(authorizationHeader, userIdHeader);
                 if (fallback != null) {
                     return fallback;

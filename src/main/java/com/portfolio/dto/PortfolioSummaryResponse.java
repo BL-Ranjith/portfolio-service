@@ -42,6 +42,10 @@ public class PortfolioSummaryResponse {
         return totalInvestment;
     }
 
+    public BigDecimal getTotalInvestedAmount() {
+        return totalInvestment;
+    }
+
     public BigDecimal getMarketValue() {
         return marketValue;
     }
@@ -51,6 +55,14 @@ public class PortfolioSummaryResponse {
     }
 
     public BigDecimal getTotalCurrentValue() {
+        return marketValue;
+    }
+
+    public BigDecimal getCurrentValuation() {
+        return marketValue;
+    }
+
+    public BigDecimal getOverallCurrentValuation() {
         return marketValue;
     }
 
@@ -66,6 +78,14 @@ public class PortfolioSummaryResponse {
         return gainLoss;
     }
 
+    public BigDecimal getOverallGainLoss() {
+        return gainLoss;
+    }
+
+    public BigDecimal getOverallGainOrLossAmount() {
+        return gainLoss;
+    }
+
     public BigDecimal getGainPct() {
         return gainPct;
     }
@@ -75,6 +95,14 @@ public class PortfolioSummaryResponse {
     }
 
     public BigDecimal getTotalGainLossPercent() {
+        return gainPct;
+    }
+
+    public BigDecimal getOverallGainLossPercent() {
+        return gainPct;
+    }
+
+    public BigDecimal getOverallGainOrLossPercent() {
         return gainPct;
     }
 

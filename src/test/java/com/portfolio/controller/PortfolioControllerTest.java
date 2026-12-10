@@ -6,6 +6,7 @@ import com.portfolio.dto.*;
 import com.portfolio.exception.UnauthorizedException;
 import com.portfolio.service.ExcelUploadService;
 import com.portfolio.service.PortfolioService;
+import com.portfolio.service.PortfolioStreamService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -39,6 +40,9 @@ class PortfolioControllerTest {
 
     @MockBean
     private UserServiceClient userServiceClient;
+
+    @MockBean
+    private PortfolioStreamService portfolioStreamService;
 
     @Test
     void getPortfolio_withUserIdHeader_returnsSummary() throws Exception {
