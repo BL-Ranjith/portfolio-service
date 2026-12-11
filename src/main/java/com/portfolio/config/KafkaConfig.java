@@ -39,7 +39,7 @@ public class KafkaConfig {
     @Bean
     public NewTopic stockPricesTopic() {
         return TopicBuilder.name(stockPricesTopic)
-                .partitions(3)
+                .partitions(2)
                 .replicas(1)
                 .build();
     }
