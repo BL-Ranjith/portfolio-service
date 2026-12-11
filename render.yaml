@@ -9,7 +9,17 @@ services:
       - key: KAFKA_ENABLED
         value: "true"
       - key: KAFKA_BOOTSTRAP_SERVERS
-        value: portfolio-kafka:9092
+        value: kafka-274c0a38-ranjith881997-fab6.c.aivencloud.com:20577
+      - key: KAFKA_SECURITY_PROTOCOL
+        value: SASL_SSL
+      - key: KAFKA_SASL_MECHANISM
+        value: SCRAM-SHA-256   # Aiven console-la check pannunga
+      - key: KAFKA_USERNAME
+        sync: false
+      - key: KAFKA_PASSWORD
+        sync: false
+      - key: KAFKA_CA_PATH
+        value: /etc/secrets/ca.pem
       - key: USER_SERVICE_URL
         value: https://userservice-gcm3.onrender.com
       - key: EUREKA_ENABLED
@@ -20,14 +30,3 @@ services:
         sync: false
       - key: PORTFOLIO_DB_PASSWORD
         sync: false
-
-  - type: pserv
-    name: portfolio-kafka
-    runtime: docker
-    rootDir: kafka
-    dockerfilePath: ./Dockerfile
-    plan: starter
-    disk:
-      name: kafka-data
-      mountPath: /var/lib/kafka/data
-      sizeGB: 1
