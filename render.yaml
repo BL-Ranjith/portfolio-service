@@ -7,7 +7,9 @@ services:
       - key: SPRING_PROFILES_ACTIVE
         value: prod
       - key: KAFKA_ENABLED
-        value: "false"
+        value: "true"
+      - key: SPRING_KAFKA_BOOTSTRAP_SERVERS
+        value: portfolio-kafka:9092
       - key: EUREKA_ENABLED
         value: "false"
       - key: PORTFOLIO_DB_URL
@@ -16,3 +18,14 @@ services:
         sync: false
       - key: PORTFOLIO_DB_PASSWORD
         sync: false
+
+  - type: pserv
+    name: portfolio-kafka
+    runtime: docker
+    rootDir: kafka
+    dockerfilePath: ./Dockerfile
+    plan: starter
+    disk:
+      name: kafka-data
+      mountPath: /var/lib/kafka/data
+      sizeGB: 1
