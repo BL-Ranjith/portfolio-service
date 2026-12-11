@@ -8,6 +8,7 @@ import org.apache.kafka.common.serialization.StringDeserializer;
 import org.apache.kafka.common.serialization.StringSerializer;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.boot.autoconfigure.kafka.KafkaProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.kafka.config.ConcurrentKafkaListenerContainerFactory;
@@ -29,6 +30,12 @@ public class KafkaConfig {
     @Value("${app.kafka.topic.stock-prices:stock-price-updates}")
     private String stockPricesTopic;
 
+    private final KafkaProperties kafkaProperties;
+
+    public KafkaConfig(KafkaProperties kafkaProperties) {
+        this.kafkaProperties = kafkaProperties;
+    }
+
     @Bean
     public NewTopic stockPricesTopic() {
         return TopicBuilder.name(stockPricesTopic)
@@ -39,13 +46,13 @@ public class KafkaConfig {
 
     @Bean
     public ProducerFactory<String, StockPriceDto> stockPriceProducerFactory() {
-        Map<String, Object> props = new HashMap<>();
+        Map<String, Object> props = new HashMap<>(kafkaProperties.buildProducerProperties(null));
         props.put(ProducerConfig.BOOTSTRAP_SERVERS_CONFIG, bootstrapServers);
         props.put(ProducerConfig.KEY_SERIALIZER_CLASS_CONFIG, StringSerializer.class);
         props.put(ProducerConfig.VALUE_SERIALIZER_CLASS_CONFIG, JsonSerializer.class);
         props.put(JsonSerializer.ADD_TYPE_INFO_HEADERS, false);
-        props.put(ProducerConfig.MAX_BLOCK_MS_CONFIG, 2000);
-        props.put(ProducerConfig.REQUEST_TIMEOUT_MS_CONFIG, 3000);
+        props.put(ProducerConfig.MAX_BLOCK_MS_CONFIG, 10000);
+        props.put(ProducerConfig.REQUEST_TIMEOUT_MS_CONFIG, 10000);
         props.put(ProducerConfig.RECONNECT_BACKOFF_MS_CONFIG, 10000);
         props.put(ProducerConfig.RECONNECT_BACKOFF_MAX_MS_CONFIG, 30000);
         return new DefaultKafkaProducerFactory<>(props);
@@ -62,7 +69,7 @@ public class KafkaConfig {
         deserializer.addTrustedPackages("com.portfolio.dto");
         deserializer.setUseTypeMapperForKey(false);
 
-        Map<String, Object> props = new HashMap<>();
+        Map<String, Object> props = new HashMap<>(kafkaProperties.buildConsumerProperties(null));
         props.put(ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, bootstrapServers);
         props.put(ConsumerConfig.GROUP_ID_CONFIG, "portfolio-service-group");
         props.put(ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "latest");
