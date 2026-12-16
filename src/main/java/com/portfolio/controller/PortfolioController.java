@@ -6,6 +6,11 @@ import com.portfolio.service.ExcelUploadService;
 import com.portfolio.service.ExcelUploadService.ConflictMode;
 import com.portfolio.service.PortfolioService;
 import com.portfolio.service.PortfolioStreamService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -18,6 +23,8 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 @RestController
 @RequestMapping("/api/portfolio")
+@Tag(name = "Portfolio", description = "Manage user stock holdings, Excel uploads, and live portfolio SSE streams")
+@SecurityRequirement(name = "bearerAuth")
 public class PortfolioController {
 
     private static final Logger log = LoggerFactory.getLogger(PortfolioController.class);
@@ -37,6 +44,11 @@ public class PortfolioController {
         this.portfolioStreamService = portfolioStreamService;
     }
 
+    @Operation(summary = "Get user portfolio", description = "Returns all holdings and valuation summary for the authenticated user")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Portfolio summary returned"),
+            @ApiResponse(responseCode = "401", description = "Unauthorized")
+    })
     @GetMapping({"", "/holdings"})
     public ResponseEntity<PortfolioSummaryResponse> getPortfolio(
             @RequestHeader(value = "Authorization", required = false) String authorization,
@@ -45,6 +57,8 @@ public class PortfolioController {
         return ResponseEntity.ok(portfolioService.getUserPortfolio(resolvedUser));
     }
 
+    @Operation(summary = "Stream portfolio updates", description = "Server-Sent Events (SSE) stream of live portfolio valuation updates")
+    @ApiResponse(responseCode = "200", description = "SSE stream opened")
     @GetMapping(value = "/holdings/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public SseEmitter streamPortfolio(
             @RequestHeader(value = "Authorization", required = false) String authorization,

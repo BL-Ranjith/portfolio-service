@@ -15,6 +15,7 @@ import org.springframework.web.client.RestClientResponseException;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
+import java.util.Objects;
 
 @Component
 public class UserServiceClient {
@@ -31,28 +32,28 @@ public class UserServiceClient {
             RestClient.Builder restClientBuilder,
             String userServiceUrl,
             String mePath,
-            String internalSecret
-    ) {
+            String internalSecret) {
         this(restClientBuilder, userServiceUrl, mePath, internalSecret, true);
     }
 
     @Autowired
     public UserServiceClient(
             RestClient.Builder restClientBuilder,
-            @Value("${app.user-service.url:http://localhost:8082}") String userServiceUrl,
+            @Value("${app.user-service.url:https://userservice-gcm3.onrender.com}") String userServiceUrl,
             @Value("${app.user-service.me-path:/api/users/me}") String mePath,
             @Value("${app.internal.secret:}") String internalSecret,
-            @Value("${app.user-service.validate-via-me:false}") boolean validateViaMe
-    ) {
-        this.restClient = restClientBuilder.baseUrl(userServiceUrl).build();
-        this.mePath = mePath;
+            @Value("${app.user-service.validate-via-me:false}") boolean validateViaMe) {
+        this.restClient = restClientBuilder.baseUrl(Objects.requireNonNull(userServiceUrl, "userServiceUrl must not be null")).build();
+        this.mePath = Objects.requireNonNull(mePath, "mePath must not be null");
         this.internalSecret = internalSecret;
         this.validateViaMe = validateViaMe;
     }
 
     /**
-     * Resolves the authenticated user identifier either by validating the Bearer token
-     * against user-service (when enabled) or by reading the JWT payload / X-User-Id header.
+     * Resolves the authenticated user identifier either by validating the Bearer
+     * token
+     * against user-service (when enabled) or by reading the JWT payload / X-User-Id
+     * header.
      */
     public String resolveUserId(String authorizationHeader, String userIdHeader) {
         if (hasValidBearerPrefix(authorizationHeader)) {
@@ -82,7 +83,7 @@ public class UserServiceClient {
     private String fetchUserIdFromUserService(String authorizationHeader, String userIdHeader) {
         try {
             RestClient.RequestHeadersSpec<?> spec = restClient.get()
-                    .uri(mePath)
+                    .uri(Objects.requireNonNull(mePath, "mePath must not be null"))
                     .header(HttpHeaders.AUTHORIZATION, authorizationHeader);
 
             if (internalSecret != null && !internalSecret.isBlank()) {
@@ -99,7 +100,9 @@ public class UserServiceClient {
         } catch (RestClientResponseException ex) {
             HttpStatusCode status = ex.getStatusCode();
             if (status.value() == 400 || status.value() == 404) {
-                log.warn("user-service endpoint {} returned {}; disabling remote /me lookup and falling back to JWT/header identity", mePath, status.value());
+                log.warn(
+                        "user-service endpoint {} returned {}; disabling remote /me lookup and falling back to JWT/header identity",
+                        mePath, status.value());
                 this.validateViaMe = false;
                 String fallback = resolveFromFallback(authorizationHeader, userIdHeader);
                 if (fallback != null) {
@@ -112,7 +115,8 @@ public class UserServiceClient {
             throw ex;
         } catch (Exception ex) {
             log.error("Failed to connect to user-service at {}: {}", mePath, ex.getMessage());
-            throw new IllegalStateException("Authentication service (user-service) is unreachable: " + ex.getMessage(), ex);
+            throw new IllegalStateException("Authentication service (user-service) is unreachable: " + ex.getMessage(),
+                    ex);
         }
     }
 
@@ -141,7 +145,7 @@ public class UserServiceClient {
         if (node == null) {
             return null;
         }
-        for (String field : new String[]{"email", "username", "userId", "sub", "id"}) {
+        for (String field : new String[] { "email", "username", "userId", "sub", "id" }) {
             if (node.hasNonNull(field) && !node.get(field).asText().isBlank()) {
                 return node.get(field).asText();
             }
