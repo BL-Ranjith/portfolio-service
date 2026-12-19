@@ -12,6 +12,7 @@ public class StockPriceDto {
     private BigDecimal priceChange;
     private BigDecimal change;
     private Instant lastUpdated;
+    private String source;
 
     public StockPriceDto() {
     }
@@ -58,6 +59,14 @@ public class StockPriceDto {
 
     public void setExchange(String exchange) {
         this.exchange = exchange;
+    }
+
+    public String getSource() {
+        return source;
+    }
+
+    public void setSource(String source) {
+        this.source = source;
     }
 
     public BigDecimal getPrice() {

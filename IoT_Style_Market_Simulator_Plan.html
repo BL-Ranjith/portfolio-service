@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IoT-Style Market Simulator -> Kafka -> Shareholders Plan</title>
+  <style>
+    body {
+      font-family: "Segoe UI", Arial, sans-serif;
+      color: #1f2937;
+      background-color: #f8fafc;
+      line-height: 1.6;
+      margin: 0;
+      padding: 32px 16px;
+    }
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+      background: #ffffff;
+      padding: 32px 36px;
+      border-radius: 10px;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
+    }
+    h1 {
+      color: #0f172a;
+      font-size: 24px;
+      border-bottom: 3px solid #2563eb;
+      padding-bottom: 10px;
+      margin-top: 0;
+    }
+    h2 {
+      color: #1e40af;
+      font-size: 18px;
+      margin-top: 26px;
+      margin-bottom: 10px;
+    }
+    h3 {
+      color: #334155;
+      font-size: 15px;
+      margin-top: 14px;
+      margin-bottom: 6px;
+    }
+    p {
+      margin: 8px 0;
+    }
+    ul {
+      margin: 8px 0 12px 22px;
+      padding: 0;
+    }
+    li {
+      margin-bottom: 6px;
+    }
+    code {
+      background-color: #f1f5f9;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-family: Consolas, monospace;
+      font-size: 13px;
+      color: #0f172a;
+    }
+    .flow-box {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-left: 4px solid #2563eb;
+      padding: 14px 18px;
+      border-radius: 6px;
+      font-family: Consolas, monospace;
+      font-size: 13px;
+      white-space: pre-wrap;
+      margin: 14px 0 18px 0;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 12px 0 18px 0;
+      font-size: 14px;
+    }
+    th, td {
+      border: 1px solid #cbd5e1;
+      padding: 9px 12px;
+      text-align: left;
+    }
+    th {
+      background-color: #eff6ff;
+      color: #1e3a8a;
+    }
+    .note {
+      background: #fefce8;
+      border-left: 4px solid #eab308;
+      padding: 12px 16px;
+      border-radius: 4px;
+      margin-top: 20px;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>IoT-Style Market Simulator &rarr; Kafka &rarr; Shareholders Plan</h1>
+    <p><strong>Objective:</strong> Design the internal <strong>Market Simulator</strong> using an <strong>IoT Telemetry Architecture</strong> (Sensors &rarr; Message Broker &rarr; Rules Engine &rarr; Live Dashboard), where the <strong>Owner (Admin)</strong> acts as the telemetry source and <strong>Shareholders (Users)</strong> receive real-time portfolio and alert updates via Apache Kafka.</p>
+
+    <h2>1. IoT vs. Stock Market Simulator Mapping</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>IoT Architecture Layer</th>
+          <th>Portfolio Project Equivalent</th>
+          <th>Role</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>IoT Sensors / Edge Devices</strong></td>
+          <td><strong>Market Simulator (Owner / Admin)</strong></td>
+          <td>Generates live price ticks and market events.</td>
+        </tr>
+        <tr>
+          <td><strong>Telemetry Payload</strong></td>
+          <td><code>StockPriceDto</code> (Symbol, Price, Timestamp)</td>
+          <td>Structured event payload representing a sensor reading.</td>
+        </tr>
+        <tr>
+          <td><strong>Message Broker</strong></td>
+          <td><strong>Kafka Topic (<code>stock-price-updates</code>)</strong></td>
+          <td>Streams events partitioned by <code>tickerSymbol</code> (like <code>deviceId</code>).</td>
+        </tr>
+        <tr>
+          <td><strong>Stream Processor</strong></td>
+          <td><code>portfolio-service</code> (<code>@KafkaListener</code>)</td>
+          <td>Recalculates live portfolio valuation and gain/loss %.</td>
+        </tr>
+        <tr>
+          <td><strong>IoT Rules Engine</strong></td>
+          <td><code>market-alert-service</code> (<code>@KafkaListener</code>)</td>
+          <td>Evaluates upper/lower price thresholds and triggers alerts.</td>
+        </tr>
+        <tr>
+          <td><strong>IoT Live Dashboard</strong></td>
+          <td><strong>Shareholder UI (SSE Stream)</strong></td>
+          <td>Displays real-time updates without page refresh.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>2. IoT-Style Architecture Flow</h2>
+    <div class="flow-box">[Owner / Market Controller]  (Acts like IoT Device / Edge Gateway)
+            │
+            ▼  (Publishes telemetry every X sec or on manual trigger)
+[Kafka Topic: stock-price-updates]  (Key = tickerSymbol)
+            │
+            ├───────────────────────────────────┐
+            ▼                                   ▼
+[portfolio-service]                 [market-alert-service]
+(Stream Processor + SSE)            (IoT Rules Engine: Price &gt; Target)
+            │                                   │
+            ▼                                   ▼
+[Shareholder Live Dashboard]        [Alert Notifications]</div>
+
+    <h2>3. Step-by-Step Implementation Plan</h2>
+
+    <h3>Phase 1: Edge / Simulator Layer (Producer)</h3>
+    <ul>
+      <li><strong>Device/Ticker Registry:</strong> Treat each stock ticker (e.g., <code>RELIANCE</code>, <code>TCS</code>) as a virtual IoT sensor.</li>
+      <li><strong>Manual Override:</strong> Owner sets an exact price for a specific stock (<code>POST /api/admin/simulator/price</code>).</li>
+      <li><strong>Market Event / Shock:</strong> Owner applies a percentage spike or crash (e.g., <code>+5%</code> or <code>-10%</code>) to one stock or the entire market (<code>POST /api/admin/simulator/event</code>).</li>
+      <li><strong>Auto-Tick Heartbeat:</strong> A <code>@Scheduled</code> background job publishes small random price fluctuations without calling Yahoo Finance (<code>POST /api/admin/simulator/toggle</code>).</li>
+      <li><strong>Security:</strong> Protect all simulator endpoints with <code>ROLE_ADMIN</code> so shareholders cannot manipulate prices.</li>
+    </ul>
+
+    <h3>Phase 2: Ingestion Layer (Kafka Broker)</h3>
+    <ul>
+      <li>Reuse the existing <code>stock-price-updates</code> topic and <code>StockPriceKafkaProducer</code>.</li>
+      <li>Use <code>tickerSymbol</code> as the Kafka message key so all updates for a given stock are ordered in the same partition (just like <code>deviceId</code> partitioning in IoT).</li>
+    </ul>
+
+    <h3>Phase 3: Processing &amp; Rules Engine Layer (Consumers)</h3>
+    <ul>
+      <li><strong><code>portfolio-service</code>:</strong> Consumes price updates from Kafka and pushes them to connected Shareholder UIs via Server-Sent Events (<code>/api/stocks/prices/stream</code>).</li>
+      <li><strong><code>market-alert-service</code>:</strong> Acts as an IoT Rules Engine—checks if the new price crosses a user's upper or lower threshold and triggers alert notifications.</li>
+    </ul>
+
+    <h3>Phase 4: Control &amp; Visualization Layer (Frontend)</h3>
+    <ul>
+      <li><strong>Owner Console:</strong> Dedicated admin panel to set stock prices, trigger market events, and toggle Auto-Tick mode.</li>
+      <li><strong>Shareholder Dashboard:</strong> <code>Home</code>, <code>My Portfolio</code>, and <code>Stock Market</code> pages automatically reflect live prices, market value, and gain/loss % from the SSE stream.</li>
+    </ul>
+
+    <div class="note">
+      <strong>Note:</strong> This HTML document outlines the IoT-style architecture and implementation plan. No backend or frontend source code has been modified.
+    </div>
+  </div>
+</body>
+</html>

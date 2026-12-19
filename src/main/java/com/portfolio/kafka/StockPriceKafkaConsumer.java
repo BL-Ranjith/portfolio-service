@@ -35,8 +35,25 @@ public class StockPriceKafkaConsumer {
         if (priceUpdate == null || priceUpdate.getSymbol() == null) {
             return;
         }
+        if (priceUpdate.getSource() == null) {
+            priceUpdate.setSource("LIVE");
+        }
         marketPriceService.updateCachedPrice(priceUpdate);
         livePriceStreamService.broadcastPrice(priceUpdate);
         log.debug("Consumed Kafka price update for {}: {}", priceUpdate.getSymbol(), priceUpdate.getPrice());
+    }
+
+    @KafkaListener(
+            topics = "${app.kafka.topic.simulated-prices:simulated-price-updates}",
+            groupId = "${spring.kafka.consumer.group-id:portfolio-service-group}",
+            containerFactory = "kafkaListenerContainerFactory"
+    )
+    public void consumeSimulatedPriceUpdate(StockPriceDto priceUpdate) {
+        if (priceUpdate == null || priceUpdate.getSymbol() == null) {
+            return;
+        }
+        priceUpdate.setSource("SIMULATED");
+        livePriceStreamService.broadcastPrice(priceUpdate);
+        log.debug("Consumed Kafka SIMULATED price update for {}: {}", priceUpdate.getSymbol(), priceUpdate.getPrice());
     }
 }
